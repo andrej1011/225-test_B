@@ -7,10 +7,9 @@
 <title>225 — Workout Log</title>
 <style>
 /* ============================================================
-   225 — a plain-text training ledger.
-   Design: white paper, ink text, hairline rules, one signal
-   red for actions. All numbers set in tabular monospace —
-   the numbers ARE the interface.
+   225 — a plain-text training ledger. v2
+   White paper, ink text, hairline rules, one signal red.
+   All numbers in tabular monospace — the numbers ARE the UI.
    ============================================================ */
 
 :root {
@@ -19,7 +18,7 @@
   --meta:    #6b6b6b;
   --rule:    #e3e3e0;
   --wash:    #f6f6f4;
-  --signal:  #c0392b;   /* actions / active tab / "beat this" */
+  --signal:  #c0392b;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -43,6 +42,7 @@ header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  gap: 12px;
 }
 header .wordmark {
   font-family: var(--mono);
@@ -50,11 +50,19 @@ header .wordmark {
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+header .hdr-right { display: flex; align-items: baseline; gap: 12px; }
 header .tabname {
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--meta);
+}
+#header-timer {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--signal);
+  display: none;
 }
 
 /* ---------- layout ---------- */
@@ -79,6 +87,7 @@ h2:first-child { margin-top: 4px; }
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
+.hint { font-size: 12px; color: var(--meta); margin-top: 6px; line-height: 1.5; }
 
 /* ---------- list rows ---------- */
 .rowlist { border-top: 1px solid var(--rule); }
@@ -122,12 +131,12 @@ button {
   background: none; border: none;
   color: var(--signal);
   font-size: 14px;
-  padding: 10px 0;
+  padding: 10px 12px 10px 0;
   text-align: left;
 }
 .linkbtn.quiet { color: var(--meta); }
 
-input[type="text"], input[type="number"], textarea, select {
+input[type="text"], input[type="number"], input[type="date"], textarea, select {
   width: 100%;
   padding: 10px;
   font-size: 16px;                 /* 16px stops iOS zoom-on-focus */
@@ -137,7 +146,7 @@ input[type="text"], input[type="number"], textarea, select {
   background: var(--paper);
   color: var(--ink);
 }
-input[type="number"] { font-family: var(--mono); }
+input[type="number"], input[type="date"] { font-family: var(--mono); }
 input:focus, textarea:focus, select:focus, button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: -1px;
@@ -152,32 +161,45 @@ label.fieldlabel {
 }
 
 /* ---------- previous-session ledger block (the signature) ---------- */
-.prev-block {
-  border: 1px solid var(--ink);
-  padding: 12px;
-  margin: 12px 0 20px;
-}
+.prev-block { border: 1px solid var(--ink); padding: 12px; margin: 12px 0 16px; }
 .prev-block .stamp {
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--signal);
-  font-weight: 700;
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--signal); font-weight: 700;
 }
 .prev-block .prev-date { font-size: 12px; color: var(--meta); margin-top: 2px; }
 .prev-block .prev-sets {
-  font-family: var(--mono);
-  font-size: 17px;
-  margin-top: 8px;
-  line-height: 1.6;
-  white-space: pre-line;
+  font-family: var(--mono); font-size: 17px;
+  margin-top: 8px; line-height: 1.6; white-space: pre-line;
 }
 .prev-block .prev-note {
-  font-size: 14px;
-  color: var(--ink);
-  margin-top: 8px;
-  border-top: 1px solid var(--rule);
-  padding-top: 8px;
+  font-size: 14px; margin-top: 8px;
+  border-top: 1px solid var(--rule); padding-top: 8px;
+}
+
+/* ---------- rest timer strip ---------- */
+.timer-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 10px 0;
+  margin-bottom: 16px;
+}
+.timer-strip .t-label {
+  font-size: 11px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--meta);
+}
+.timer-strip .t-clock {
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 700;
+  flex: 1;
+}
+.timer-strip .t-clock.done { color: var(--signal); }
+.timer-strip .t-btn {
+  background: none; border: 1px solid var(--ink);
+  padding: 6px 14px; font-family: var(--mono); font-size: 13px;
 }
 
 /* ---------- set entry rows ---------- */
@@ -209,39 +231,25 @@ label.fieldlabel {
 .set-head span:nth-child(4) { text-align: right; }
 
 /* ---------- 1RM table ---------- */
-table.rm {
-  width: 100%;
-  border-collapse: collapse;
-}
+table.rm { width: 100%; border-collapse: collapse; }
 table.rm th {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--meta);
-  text-align: left;
-  font-weight: 600;
-  border-bottom: 1px solid var(--ink);
-  padding: 6px 4px;
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--meta); text-align: left; font-weight: 600;
+  border-bottom: 1px solid var(--ink); padding: 6px 4px;
 }
 table.rm td {
   border-bottom: 1px solid var(--rule);
-  padding: 10px 4px;
-  font-size: 15px;
-  vertical-align: middle;
+  padding: 10px 4px; font-size: 15px; vertical-align: middle;
 }
 table.rm td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
-table.rm input.static-rm {
-  width: 76px;
-  padding: 6px;
-  text-align: right;
-}
+table.rm input.static-rm { width: 76px; padding: 6px; text-align: right; }
 
 /* ---------- plate calc ---------- */
 .calc-result {
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--ink);
   padding: 20px 0;
-  margin-top: 20px;
+  margin-top: 16px;
   text-align: center;
 }
 .calc-result .total {
@@ -256,36 +264,64 @@ table.rm input.static-rm {
   color: var(--meta);
   margin-top: 6px;
 }
+.plate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.plate-grid button {
+  padding: 14px 4px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 17px;
+  font-weight: 700;
+}
+.plate-grid button:active { background: var(--ink); color: var(--paper); }
+.loaded {
+  min-height: 44px;
+  border-bottom: 1px solid var(--rule);
+  padding: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.loaded .chip {
+  font-family: var(--mono);
+  font-size: 14px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  padding: 6px 10px;
+}
+.loaded .none { font-size: 13px; color: var(--meta); }
 
 /* ---------- history ---------- */
-.hist-entry {
-  border-bottom: 1px solid var(--rule);
-  padding: 12px 0;
-}
+.hist-entry { border-bottom: 1px solid var(--rule); padding: 12px 0; }
 .hist-entry .h-date { font-size: 12px; color: var(--meta); }
 .hist-entry .h-sets { font-family: var(--mono); font-size: 15px; margin-top: 4px; }
-.hist-entry .h-note { font-size: 13px; margin-top: 4px; color: var(--ink); }
+.hist-entry .h-note { font-size: 13px; margin-top: 4px; }
+.hist-entry .h-actions { display: flex; gap: 8px; }
+.hist-entry .h-actions .linkbtn { font-size: 12px; padding: 8px 12px 2px 0; }
+.date-edit { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.date-edit input[type="date"] { flex: 1; padding: 6px; font-size: 14px; }
+.date-edit button {
+  background: none; border: 1px solid var(--ink);
+  padding: 6px 10px; font-size: 13px;
+}
 
 /* ---------- settings ---------- */
-.seg {
-  display: flex;
-  border: 1px solid var(--ink);
-}
+.seg { display: flex; border: 1px solid var(--ink); }
 .seg button {
-  flex: 1;
-  padding: 10px;
-  background: var(--paper);
-  color: var(--ink);
-  border: none;
-  font-family: var(--mono);
+  flex: 1; padding: 10px;
+  background: var(--paper); color: var(--ink);
+  border: none; font-family: var(--mono);
 }
 .seg button.on { background: var(--ink); color: var(--paper); }
 .edu {
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink);
-  border-top: 1px solid var(--rule);
-  padding-top: 12px;
+  font-size: 14px; line-height: 1.55;
+  border-top: 1px solid var(--rule); padding-top: 12px;
 }
 .edu p + p { margin-top: 10px; }
 
@@ -302,17 +338,13 @@ nav {
 nav button {
   flex: 1;
   padding: 14px 4px;
-  background: none;
-  border: none;
+  background: none; border: none;
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--meta);
 }
-nav button.on {
-  color: var(--signal);
-  font-weight: 700;
-}
+nav button.on { color: var(--signal); font-weight: 700; }
 
 @media (prefers-reduced-motion: no-preference) {
   .screen.active { animation: fadein 120ms ease-out; }
@@ -324,7 +356,10 @@ nav button.on {
 
 <header>
   <span class="wordmark">225</span>
-  <span class="tabname" id="header-tabname">Workouts</span>
+  <span class="hdr-right">
+    <span id="header-timer">0:00</span>
+    <span class="tabname" id="header-tabname">Workouts</span>
+  </span>
 </header>
 
 <main>
@@ -341,7 +376,7 @@ nav button.on {
   <button data-tab="settings">Settings</button>
 </nav>
 
-<!-- hidden file input for JSON import -->
+<!-- hidden file input for JSON import (mode set before opening) -->
 <input type="file" id="import-file" accept=".json,application/json" style="display:none">
 
 <script>
@@ -349,37 +384,78 @@ nav button.on {
 
 /* ============================================================
    1. STATE — everything lives in localStorage under one key.
+   CANONICAL UNIT: every weight in storage is KILOGRAMS.
+   The kg/lbs toggle converts at the display/input boundary only.
    ============================================================ */
 
-const STORAGE_KEY = "app225_state_v1";
+const STORAGE_KEY = "app225_state_v1";   // key unchanged; version field migrates
+const KG_PER_LB = 0.45359237;
 
 const DEFAULT_STATE = {
-  version: 1,
+  version: 2,
   settings: {
-    unit: "kg",          // "kg" | "lbs" — a text label only, never converts data
-    barWeight: 20,       // used by the plate calc for FUTURE calculations only
-    rmModel: "brzycki"   // "brzycki" | "epley"
+    unit: "kg",                    // display unit only — storage is always kg
+    barWeight: 20,                 // kg
+    rmModel: "brzycki",            // "brzycki" | "epley"
+    restTimer: { auto: true, duration: 120 }  // seconds
   },
-  days: [],              // { id, name, exerciseIds: [id, ...] }
-  exercises: [],         // { id, name, static1RM: number|null }
-  logs: []               // { id, date: ISOString, dayId, exerciseId,
-                         //   sets: [{ weight: number, reps: number }], note: string }
-                         // NOTE: weights in sets are ABSOLUTE recorded values.
-                         // They are never recomputed if settings change later.
+  days: [],       // { id, name, exerciseIds: [id, ...] }
+  exercises: [],  // { id, name, static1RM: kg|null }
+  logs: []        // { id, date: ISO, dayId, exerciseId,
+                  //   sets: [{ weight: kg, reps }], note }
+                  // Weights are ABSOLUTE recorded kg values; changing
+                  // settings later never rewrites them.
 };
+
+/* ---- v1 → v2 migration ----
+   v1 stored raw numbers under whatever the unit label said. If the label
+   was "lbs", those numbers were pounds — convert them to kg once. */
+function migrate(raw) {
+  if (!raw || typeof raw !== "object") return raw;
+  if ((Number(raw.version) || 1) >= 2) return raw;
+
+  const wasLbs = raw.settings && raw.settings.unit === "lbs";
+  if (wasLbs) {
+    if (raw.settings && Number.isFinite(Number(raw.settings.barWeight)))
+      raw.settings.barWeight = Number(raw.settings.barWeight) * KG_PER_LB;
+    if (Array.isArray(raw.exercises)) {
+      raw.exercises.forEach(e => {
+        if (e && e.static1RM != null && Number.isFinite(Number(e.static1RM)))
+          e.static1RM = Number(e.static1RM) * KG_PER_LB;
+      });
+    }
+    if (Array.isArray(raw.logs)) {
+      raw.logs.forEach(l => {
+        if (l && Array.isArray(l.sets)) l.sets.forEach(s => {
+          if (s && Number.isFinite(Number(s.weight)))
+            s.weight = Number(s.weight) * KG_PER_LB;
+        });
+      });
+    }
+  }
+  raw.version = 2;
+  return raw;
+}
 
 /* Sanitize whatever comes out of storage (or an imported file) so a
    partial / corrupted / empty object can never break the app. */
 function sanitizeState(raw) {
-  const s = JSON.parse(JSON.stringify(DEFAULT_STATE)); // fresh deep default
+  const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
   if (!raw || typeof raw !== "object") return s;
 
   if (raw.settings && typeof raw.settings === "object") {
-    if (raw.settings.unit === "kg" || raw.settings.unit === "lbs") s.settings.unit = raw.settings.unit;
-    if (Number.isFinite(Number(raw.settings.barWeight)) && Number(raw.settings.barWeight) >= 0)
-      s.settings.barWeight = Number(raw.settings.barWeight);
-    if (raw.settings.rmModel === "brzycki" || raw.settings.rmModel === "epley")
-      s.settings.rmModel = raw.settings.rmModel;
+    const rs = raw.settings;
+    if (rs.unit === "kg" || rs.unit === "lbs") s.settings.unit = rs.unit;
+    if (Number.isFinite(Number(rs.barWeight)) && Number(rs.barWeight) >= 0)
+      s.settings.barWeight = Number(rs.barWeight);
+    if (rs.rmModel === "brzycki" || rs.rmModel === "epley")
+      s.settings.rmModel = rs.rmModel;
+    if (rs.restTimer && typeof rs.restTimer === "object") {
+      s.settings.restTimer.auto = rs.restTimer.auto !== false;
+      const dur = Number(rs.restTimer.duration);
+      if (Number.isFinite(dur) && dur >= 5 && dur <= 3600)
+        s.settings.restTimer.duration = Math.round(dur);
+    }
   }
 
   if (Array.isArray(raw.exercises)) {
@@ -388,7 +464,8 @@ function sanitizeState(raw) {
       .map(e => ({
         id: String(e.id || makeId()),
         name: e.name.trim(),
-        static1RM: Number.isFinite(Number(e.static1RM)) ? Number(e.static1RM) : null
+        static1RM: e.static1RM != null && Number.isFinite(Number(e.static1RM))
+          ? Number(e.static1RM) : null
       }));
   }
 
@@ -411,7 +488,8 @@ function sanitizeState(raw) {
       .filter(l => l && typeof l === "object" && validExerciseIds.has(String(l.exerciseId)))
       .map(l => ({
         id: String(l.id || makeId()),
-        date: typeof l.date === "string" ? l.date : new Date().toISOString(),
+        date: typeof l.date === "string" && !isNaN(new Date(l.date))
+          ? l.date : new Date().toISOString(),
         dayId: String(l.dayId || ""),
         exerciseId: String(l.exerciseId),
         sets: Array.isArray(l.sets)
@@ -429,7 +507,7 @@ function sanitizeState(raw) {
 
 function loadState() {
   try {
-    return sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    return sanitizeState(migrate(JSON.parse(localStorage.getItem(STORAGE_KEY))));
   } catch (err) {
     console.warn("225: stored state unreadable, starting fresh.", err);
     return sanitizeState(null);
@@ -453,15 +531,19 @@ let state = loadState();
 /* Transient UI state (never persisted). */
 const ui = {
   tab: "workouts",
-  workoutView: "days",        // "days" | "day" | "log"
+  workoutView: "days",     // "days" | "day" | "log"
   currentDayId: null,
   currentExerciseId: null,
-  draftSets: [],              // [{weight:"", reps:""}] while logging
-  draftNote: ""
+  draftSets: [],           // [{weight:"", reps:""}] — DISPLAY-unit strings while editing
+  draftNote: "",
+  draftDate: "",           // yyyy-mm-dd for the session being logged
+  editingLogId: null,      // history entry whose date is being edited
+  plates: [],              // plate calc: per-side plates, stored in kg
+  importMode: "replace"    // "replace" | "merge"
 };
 
 /* ============================================================
-   2. HELPERS
+   2. HELPERS — units, formatting, 1RM math
    ============================================================ */
 
 function esc(str) {
@@ -471,43 +553,55 @@ function esc(str) {
 
 function unit() { return state.settings.unit; }
 
+/* kg (storage) → current display unit, and back. */
+function toDisplay(kg)  { return unit() === "lbs" ? kg / KG_PER_LB : kg; }
+function fromDisplay(v) { return unit() === "lbs" ? v * KG_PER_LB : v; }
+
 function fmtNum(n) {
   if (!Number.isFinite(n)) return "—";
   return (Math.round(n * 10) / 10).toString();
 }
+function fmtW(kg) { return fmtNum(toDisplay(kg)); }   // weight in display unit
 
 function fmtDate(iso) {
   const d = new Date(iso);
   if (isNaN(d)) return "—";
   return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
+function isoToDateInput(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function dateInputToISO(v) {
+  const [y, m, d] = String(v).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d, 12).toISOString();  // local noon avoids TZ drift
+}
+function todayInput() { return isoToDateInput(new Date().toISOString()); }
 
-/* Estimated 1RM using the active model. Returns null when undefined. */
+/* Estimated 1RM — unit-agnostic (both models are linear in weight),
+   so it works on kg or display values alike. Returns null when undefined. */
 function estimate1RM(weight, reps) {
   const w = Number(weight), r = Number(reps);
   if (!Number.isFinite(w) || !Number.isFinite(r) || w <= 0 || r <= 0) return null;
   if (r === 1) return w;
-  if (state.settings.rmModel === "epley") {
-    return w * (1 + r / 30);
-  }
-  // Brzycki — undefined at 37+ reps
-  if (r >= 37) return null;
+  if (state.settings.rmModel === "epley") return w * (1 + r / 30);
+  if (r >= 37) return null;                 // Brzycki undefined at 37+
   return w * 36 / (37 - r);
 }
 
-function getExercise(id)  { return state.exercises.find(e => e.id === id) || null; }
-function getDay(id)       { return state.days.find(d => d.id === id) || null; }
+function getExercise(id) { return state.exercises.find(e => e.id === id) || null; }
+function getDay(id)      { return state.days.find(d => d.id === id) || null; }
 
-/* Most recent log for an exercise (across all days). */
 function lastLogFor(exerciseId) {
-  const logs = state.logs
+  return state.logs
     .filter(l => l.exerciseId === exerciseId)
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
-  return logs[0] || null;
+    .sort((a, b) => new Date(b.date) - new Date(a.date))[0] || null;
 }
 
-/* Highest estimated 1RM ever achieved for an exercise, via active model. */
-function bestEstimated1RM(exerciseId) {
+function bestEstimated1RM(exerciseId) {   // returns kg
   let best = null;
   for (const log of state.logs) {
     if (log.exerciseId !== exerciseId) continue;
@@ -520,11 +614,97 @@ function bestEstimated1RM(exerciseId) {
 }
 
 function setsToText(sets) {
-  return sets.map(s => `${fmtNum(s.weight)} ${unit()} × ${s.reps}`).join("\n");
+  return sets.map(s => `${fmtW(s.weight)} ${unit()} × ${s.reps}`).join("\n");
 }
 
 /* ============================================================
-   3. TAB NAVIGATION
+   3. REST TIMER — one global timer, ticks in the background,
+   surfaces in the log screen strip and the header.
+   ============================================================ */
+
+const timer = { running: false, endsAt: 0, finished: false };
+let audioCtx = null;
+
+function timerSecondsLeft() {
+  return Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+}
+function fmtClock(s) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function startTimer(seconds) {
+  timer.running = true;
+  timer.finished = false;
+  timer.endsAt = Date.now() + seconds * 1000;
+  primeAudio();               // user gesture path — safe to create context
+  updateTimerDisplays();
+}
+function stopTimer() {
+  timer.running = false;
+  timer.finished = false;
+  updateTimerDisplays();
+}
+function primeAudio() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (e) { /* audio unavailable — timer still works visually */ }
+}
+function beep() {
+  if (!audioCtx) return;
+  try {
+    [0, 0.35].forEach(offset => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "square";
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + offset + 0.25);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + offset);
+      osc.stop(audioCtx.currentTime + offset + 0.3);
+    });
+  } catch (e) { /* ignore */ }
+}
+setInterval(() => {
+  if (!timer.running) return;
+  if (timerSecondsLeft() === 0) {
+    timer.running = false;
+    timer.finished = true;
+    beep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }
+  updateTimerDisplays();
+}, 250);
+
+function updateTimerDisplays() {
+  const left = timer.running ? timerSecondsLeft()
+             : timer.finished ? 0
+             : state.settings.restTimer.duration;
+
+  const hdr = document.getElementById("header-timer");
+  hdr.style.display = timer.running || timer.finished ? "inline" : "none";
+  hdr.textContent = timer.finished ? "GO" : fmtClock(left);
+
+  const clock = document.getElementById("timer-clock");
+  if (clock) {
+    clock.textContent = timer.finished ? "0:00 — GO" : fmtClock(left);
+    clock.classList.toggle("done", timer.finished);
+  }
+  const btn = document.getElementById("timer-toggle");
+  if (btn) btn.textContent = timer.running ? "Stop" : "Start";
+}
+
+/* Fire the auto-timer when a set has been entered (weight + reps valid). */
+function maybeAutoStartTimer(weightVal, repsVal) {
+  if (!state.settings.restTimer.auto) return;
+  const w = Number(weightVal), r = Number(repsVal);
+  if (Number.isFinite(w) && w > 0 && Number.isFinite(r) && r > 0) {
+    startTimer(state.settings.restTimer.duration);
+  }
+}
+
+/* ============================================================
+   4. TAB NAVIGATION
    ============================================================ */
 
 const TAB_TITLES = { workouts: "Workouts", "1rms": "1RM Table", calc: "Plate Calc", settings: "Settings" };
@@ -548,10 +728,11 @@ function render() {
   if (ui.tab === "1rms")     render1RMs();
   if (ui.tab === "calc")     renderCalc();
   if (ui.tab === "settings") renderSettings();
+  updateTimerDisplays();
 }
 
 /* ============================================================
-   4. TAB 1 — WORKOUTS
+   5. TAB 1 — WORKOUTS
    ============================================================ */
 
 function renderWorkouts() {
@@ -563,7 +744,7 @@ function renderWorkouts() {
   renderDaysList(el);
 }
 
-/* ---- 4a. list of days ---- */
+/* ---- 5a. list of days ---- */
 function renderDaysList(el) {
   let html = `<h2>Training Days</h2>`;
   if (state.days.length === 0) {
@@ -605,7 +786,7 @@ function renderDaysList(el) {
   });
 }
 
-/* ---- 4b. one day: its exercises ---- */
+/* ---- 5b. one day: its exercises ---- */
 function renderDayDetail(el) {
   const day = getDay(ui.currentDayId);
   let html = `
@@ -621,7 +802,7 @@ function renderDayDetail(el) {
       if (!ex) continue;
       const last = lastLogFor(exId);
       const sub = last
-        ? `Last: ${fmtDate(last.date)} — ${last.sets.map(s => `${fmtNum(s.weight)}×${s.reps}`).join(", ")}`
+        ? `Last: ${fmtDate(last.date)} — ${last.sets.map(s => `${fmtW(s.weight)}×${s.reps}`).join(", ")}`
         : "Never logged";
       html += `
         <div class="row">
@@ -652,6 +833,8 @@ function renderDayDetail(el) {
       ui.workoutView = "log";
       ui.draftSets = [{ weight: "", reps: "" }];
       ui.draftNote = "";
+      ui.draftDate = todayInput();
+      ui.editingLogId = null;
       render();
     }));
 
@@ -659,8 +842,8 @@ function renderDayDetail(el) {
     const input = el.querySelector("#new-ex-name");
     const name = input.value.trim();
     if (!name) { input.focus(); return; }
-    // Reuse an existing exercise of the same name (case-insensitive) so the
-    // 1RM table stays one-row-per-exercise across days.
+    // Reuse an existing exercise of the same name so the 1RM table stays
+    // one-row-per-exercise across days.
     let ex = state.exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
     if (!ex) {
       ex = { id: makeId(), name, static1RM: null };
@@ -680,11 +863,12 @@ function renderDayDetail(el) {
   });
 }
 
-/* ---- 4c. logging a session (the core loop) ---- */
+/* ---- 5c. logging a session (the core loop) ---- */
 function renderLogSession(el) {
   const day = getDay(ui.currentDayId);
   const ex  = getExercise(ui.currentExerciseId);
   const prev = lastLogFor(ex.id);
+  const rt = state.settings.restTimer;
 
   let html = `
     <button class="linkbtn quiet" id="back-to-day">← ${esc(day.name)}</button>
@@ -707,6 +891,14 @@ function renderLogSession(el) {
       </div>`;
   }
 
+  /* Rest timer strip. */
+  html += `
+    <div class="timer-strip">
+      <span class="t-label">Rest</span>
+      <span class="t-clock" id="timer-clock">${fmtClock(rt.duration)}</span>
+      <button class="t-btn" id="timer-toggle">Start</button>
+    </div>`;
+
   /* Current session inputs. */
   html += `
     <div class="set-head">
@@ -715,25 +907,39 @@ function renderLogSession(el) {
     <div id="set-rows"></div>
     <button class="linkbtn" id="add-set-btn">+ Add set</button>
 
+    <label class="fieldlabel" for="session-date">Session date</label>
+    <input type="date" id="session-date" value="${esc(ui.draftDate)}" max="${todayInput()}">
+
     <label class="fieldlabel" for="session-note">Note</label>
     <textarea id="session-note" rows="2"
       placeholder="e.g. Felt heavy, paused last rep">${esc(ui.draftNote)}</textarea>
 
     <button class="btn" id="save-session-btn">Save Session</button>`;
 
-  /* History below the form. */
+  /* History with retroactive date editing. */
   const history = state.logs
     .filter(l => l.exerciseId === ex.id)
     .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 10);
+    .slice(0, 15);
   if (history.length) {
     html += `<h2>History</h2>`;
     for (const h of history) {
+      const editing = ui.editingLogId === h.id;
       html += `
-        <div class="hist-entry">
+        <div class="hist-entry" data-log="${h.id}">
           <div class="h-date">${esc(fmtDate(h.date))}</div>
-          <div class="h-sets">${esc(h.sets.map(s => `${fmtNum(s.weight)}×${s.reps}`).join("  ·  "))}</div>
+          <div class="h-sets">${esc(h.sets.map(s => `${fmtW(s.weight)}×${s.reps}`).join("  ·  "))}</div>
           ${h.note ? `<div class="h-note">${esc(h.note)}</div>` : ""}
+          ${editing ? `
+            <div class="date-edit">
+              <input type="date" class="edit-date-input" value="${esc(isoToDateInput(h.date))}">
+              <button class="save-date">Save</button>
+              <button class="cancel-date">Cancel</button>
+            </div>` : `
+            <div class="h-actions">
+              <button class="linkbtn quiet edit-date">Edit date</button>
+              <button class="linkbtn quiet del-log">Delete</button>
+            </div>`}
         </div>`;
     }
   }
@@ -745,48 +951,94 @@ function renderLogSession(el) {
     ui.workoutView = "day"; render();
   });
 
+  el.querySelector("#timer-toggle").addEventListener("click", () => {
+    if (timer.running) stopTimer();
+    else startTimer(state.settings.restTimer.duration);
+  });
+
   el.querySelector("#add-set-btn").addEventListener("click", () => {
     captureDraft(el);
-    // Prefill the new set from the one above it — the common case.
     const last = ui.draftSets[ui.draftSets.length - 1];
+    if (last) maybeAutoStartTimer(last.weight, last.reps);
+    // Prefill the new set from the one above it — the common case.
     ui.draftSets.push({ weight: last ? last.weight : "", reps: last ? last.reps : "" });
     render();
   });
 
+  el.querySelector("#session-date").addEventListener("change", e => {
+    ui.draftDate = e.target.value;
+  });
   el.querySelector("#session-note").addEventListener("input", e => {
     ui.draftNote = e.target.value;
   });
 
   el.querySelector("#save-session-btn").addEventListener("click", () => {
     captureDraft(el);
+    // Inputs are in the display unit — convert to canonical kg for storage.
     const sets = ui.draftSets
-      .map(s => ({ weight: Number(s.weight), reps: Number(s.reps) }))
+      .map(s => ({ weight: fromDisplay(Number(s.weight)), reps: Number(s.reps) }))
       .filter(s => Number.isFinite(s.weight) && s.weight > 0 &&
                    Number.isFinite(s.reps)   && s.reps  > 0);
     if (sets.length === 0) {
       alert("Enter at least one set with a weight and reps.");
       return;
     }
-    // Absolute values are recorded. Nothing here references bar weight or
-    // settings, so later settings changes can never rewrite history.
+    const iso = dateInputToISO(ui.draftDate) || new Date().toISOString();
+    // Absolute kg values are recorded; later settings changes never rewrite them.
     state.logs.push({
       id: makeId(),
-      date: new Date().toISOString(),
+      date: iso,
       dayId: day.id,
       exerciseId: ex.id,
       sets,
       note: ui.draftNote.trim()
     });
     saveState();
+    stopTimer();
     ui.workoutView = "day";
     render();
+  });
+
+  /* History actions: edit date / delete. */
+  el.querySelectorAll(".hist-entry").forEach(entry => {
+    const logId = entry.dataset.log;
+    const edit = entry.querySelector(".edit-date");
+    if (edit) edit.addEventListener("click", () => {
+      captureDraft(el);
+      ui.editingLogId = logId;
+      render();
+    });
+    const del = entry.querySelector(".del-log");
+    if (del) del.addEventListener("click", () => {
+      if (!confirm("Delete this logged session? This can't be undone.")) return;
+      state.logs = state.logs.filter(l => l.id !== logId);
+      saveState();
+      render();
+    });
+    const save = entry.querySelector(".save-date");
+    if (save) save.addEventListener("click", () => {
+      const v = entry.querySelector(".edit-date-input").value;
+      const iso = dateInputToISO(v);
+      if (!iso) { alert("Pick a valid date."); return; }
+      const log = state.logs.find(l => l.id === logId);
+      if (log) { log.date = iso; saveState(); }
+      captureDraft(el);
+      ui.editingLogId = null;
+      render();
+    });
+    const cancel = entry.querySelector(".cancel-date");
+    if (cancel) cancel.addEventListener("click", () => {
+      captureDraft(el);
+      ui.editingLogId = null;
+      render();
+    });
   });
 }
 
 function renderSetRows(el) {
   const wrap = el.querySelector("#set-rows");
   wrap.innerHTML = ui.draftSets.map((s, i) => {
-    const e = estimate1RM(s.weight, s.reps);
+    const e = estimate1RM(s.weight, s.reps);   // display-unit in, display-unit out
     return `
       <div class="set-row" data-idx="${i}">
         <span class="set-no">${i + 1}</span>
@@ -814,6 +1066,12 @@ function renderSetRows(el) {
     wIn.addEventListener("input", update);
     rIn.addEventListener("input", update);
 
+    /* Auto rest timer: fires when a set entry is committed (field loses
+       focus / value confirmed) and both weight and reps are valid. */
+    const commit = () => maybeAutoStartTimer(wIn.value, rIn.value);
+    wIn.addEventListener("change", commit);
+    rIn.addEventListener("change", commit);
+
     rowEl.querySelector(".del-set").addEventListener("click", () => {
       captureDraft(el);
       ui.draftSets.splice(idx, 1);
@@ -833,10 +1091,12 @@ function captureDraft(el) {
   });
   const note = el.querySelector("#session-note");
   if (note) ui.draftNote = note.value;
+  const date = el.querySelector("#session-date");
+  if (date && date.value) ui.draftDate = date.value;
 }
 
 /* ============================================================
-   5. TAB 2 — 1RM TABLE
+   6. TAB 2 — 1RM TABLE
    ============================================================ */
 
 function render1RMs() {
@@ -863,15 +1123,16 @@ function render1RMs() {
         <td class="num">
           <input type="number" inputmode="decimal" step="any" min="0"
                  class="static-rm" data-ex="${ex.id}"
-                 value="${ex.static1RM === null ? "" : esc(ex.static1RM)}" placeholder="—">
+                 value="${ex.static1RM === null ? "" : esc(fmtNum(toDisplay(ex.static1RM)))}" placeholder="—">
         </td>
-        <td class="num">${best === null ? "—" : fmtNum(best)}</td>
+        <td class="num">${best === null ? "—" : fmtW(best)}</td>
       </tr>`;
   }
   html += `</tbody></table>
-    <p class="sub-txt" style="margin-top:10px; font-size:12px; color:var(--meta);">
+    <p class="hint">
       Static Target is entered by hand. Best Est. is the highest estimated 1RM
       from your logged sets, using the ${esc(state.settings.rmModel)} model.
+      Values shown in ${esc(unit())}.
     </p>`;
   el.innerHTML = html;
 
@@ -880,64 +1141,130 @@ function render1RMs() {
       const ex = getExercise(input.dataset.ex);
       if (!ex) return;
       const v = Number(input.value);
-      ex.static1RM = input.value.trim() !== "" && Number.isFinite(v) && v >= 0 ? v : null;
+      ex.static1RM = input.value.trim() !== "" && Number.isFinite(v) && v >= 0
+        ? fromDisplay(v)      // store canonical kg
+        : null;
       saveState();
     }));
 }
 
 /* ============================================================
-   6. TAB 3 — PLATE CALC
+   7. TAB 3 — PLATE CALC (tap plates, no typing)
    ============================================================ */
+
+/* Standard denominations per display unit. Tapped values are converted
+   to kg for the math; the loaded list re-labels itself if you switch units. */
+const PLATE_SETS = {
+  kg:  [25, 20, 15, 10, 5, 2.5, 1.25],
+  lbs: [45, 35, 25, 10, 5, 2.5]
+};
+
+function calcTotalKg() {
+  const platesKg = ui.plates.reduce((a, b) => a + b, 0);
+  return platesKg * 2 + state.settings.barWeight;
+}
 
 function renderCalc() {
   const el = document.getElementById("screen-calc");
-  el.innerHTML = `
-    <h2>Barbell Math</h2>
-    <label class="fieldlabel" for="plate-in">Plate weight on ONE side (${unit()})</label>
-    <input type="number" id="plate-in" inputmode="decimal" step="any" min="0" placeholder="0">
-    <div class="calc-result">
-      <div class="total" id="calc-total">${fmtNum(state.settings.barWeight)} ${unit()}</div>
-      <div class="formula" id="calc-formula">(0 × 2) + ${fmtNum(state.settings.barWeight)} bar</div>
+  const denoms = PLATE_SETS[unit()];
+
+  let html = `
+    <h2>Plates per side (${unit()}) — tap to load</h2>
+    <div class="plate-grid">
+      ${denoms.map(d => `<button data-plate="${d}">${d}</button>`).join("")}
     </div>
-    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:10px;">
-      Bar weight (${fmtNum(state.settings.barWeight)} ${unit()}) is set in Settings.
+
+    <h2>Loaded (one side) — tap to remove</h2>
+    <div class="loaded" id="loaded-plates"></div>
+
+    <div class="calc-result">
+      <div class="total" id="calc-total"></div>
+      <div class="formula" id="calc-formula"></div>
+    </div>
+    <button class="btn secondary" id="clear-plates">Clear</button>
+    <p class="hint">
+      Bar weight (${fmtW(state.settings.barWeight)} ${unit()}) comes from Settings.
       When you log a lift, record the total shown here — logs store absolute
       weights, so changing the bar weight later never changes past sessions.
     </p>`;
+  el.innerHTML = html;
 
-  const input = el.querySelector("#plate-in");
-  input.addEventListener("input", () => {
-    const plates = Number(input.value);
-    const p = Number.isFinite(plates) && plates >= 0 ? plates : 0;
-    const total = p * 2 + state.settings.barWeight;
-    el.querySelector("#calc-total").textContent = `${fmtNum(total)} ${unit()}`;
+  const drawResult = () => {
+    const totalKg = calcTotalKg();
+    const perSideKg = ui.plates.reduce((a, b) => a + b, 0);
+    el.querySelector("#calc-total").textContent = `${fmtW(totalKg)} ${unit()}`;
     el.querySelector("#calc-formula").textContent =
-      `(${fmtNum(p)} × 2) + ${fmtNum(state.settings.barWeight)} bar`;
+      `(${fmtW(perSideKg)} × 2) + ${fmtW(state.settings.barWeight)} bar`;
+
+    const loaded = el.querySelector("#loaded-plates");
+    if (ui.plates.length === 0) {
+      loaded.innerHTML = `<span class="none">Bar only — no plates loaded.</span>`;
+    } else {
+      loaded.innerHTML = ui.plates
+        .map((kg, i) => `<button class="chip" data-idx="${i}">${fmtNum(toDisplay(kg))}</button>`)
+        .join("");
+      loaded.querySelectorAll(".chip").forEach(chip =>
+        chip.addEventListener("click", () => {
+          ui.plates.splice(Number(chip.dataset.idx), 1);
+          drawResult();
+        }));
+    }
+  };
+
+  el.querySelectorAll("[data-plate]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      ui.plates.push(fromDisplay(Number(btn.dataset.plate)));  // store kg
+      ui.plates.sort((a, b) => b - a);                          // heaviest inboard
+      drawResult();
+    }));
+
+  el.querySelector("#clear-plates").addEventListener("click", () => {
+    ui.plates = [];
+    drawResult();
   });
+
+  drawResult();
 }
 
 /* ============================================================
-   7. TAB 4 — SETTINGS
+   8. TAB 4 — SETTINGS
    ============================================================ */
 
 function renderSettings() {
   const el = document.getElementById("screen-settings");
+  const rt = state.settings.restTimer;
   el.innerHTML = `
     <h2>Units</h2>
     <div class="seg">
       <button id="unit-kg"  class="${unit() === "kg"  ? "on" : ""}">kg</button>
       <button id="unit-lbs" class="${unit() === "lbs" ? "on" : ""}">lbs</button>
     </div>
-    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
-      Changes the label only — recorded numbers are never converted.
+    <p class="hint">
+      All data is stored in kilograms. Switching to lbs converts every number
+      on screen (÷ 0.4536) without touching the stored values — toggle back
+      and forth freely, nothing is lost or rounded in storage.
     </p>
 
-    <h2>Default Bar Weight</h2>
+    <h2>Default Bar Weight (${unit()})</h2>
     <input type="number" id="bar-weight" inputmode="decimal" step="any" min="0"
-           value="${esc(state.settings.barWeight)}">
-    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
+           value="${esc(fmtNum(toDisplay(state.settings.barWeight)))}">
+    <p class="hint">
       Used by the Plate Calc for future calculations. Past logs keep their
       recorded absolute weights.
+    </p>
+
+    <h2>Rest Timer</h2>
+    <div class="seg">
+      <button id="rt-on"  class="${rt.auto ? "on" : ""}">Auto: On</button>
+      <button id="rt-off" class="${rt.auto ? "" : "on"}">Auto: Off</button>
+    </div>
+    <label class="fieldlabel" for="rt-duration">Default duration (seconds)</label>
+    <input type="number" id="rt-duration" inputmode="numeric" step="5" min="5" max="3600"
+           value="${esc(rt.duration)}">
+    <p class="hint">
+      When Auto is on, the countdown starts the moment you finish entering a
+      set (weight + reps). You can always start or stop it by hand on the
+      logging screen.
     </p>
 
     <h2>1RM Model</h2>
@@ -948,10 +1275,16 @@ function renderSettings() {
 
     <h2>Data Backup</h2>
     <button class="btn secondary" id="export-btn">Export Backup (JSON)</button>
-    <button class="btn secondary" id="import-btn">Import Backup (JSON)</button>
-    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
+    <button class="btn secondary" id="import-replace-btn">Import Backup — Replace All</button>
+    <button class="btn secondary" id="import-merge-btn">Import Backup — Merge</button>
+    <p class="hint">
       Everything stays on this device. Export downloads a .json file of your
-      full app state; Import replaces the current state with a backup file.
+      full app state. <strong>Replace All</strong> swaps in the backup wholesale.
+      <strong>Merge</strong> folds a backup into your current data without
+      overwriting it: new days, exercises and sessions are added, and if a
+      session in the file shares an ID with one you already have, only its
+      date (and note) are updated — useful for fixing dates in an exported
+      file and importing just those corrections back.
     </p>
 
     <h2>Progressive Overload</h2>
@@ -980,7 +1313,22 @@ function renderSettings() {
   el.querySelector("#bar-weight").addEventListener("change", e => {
     const v = Number(e.target.value);
     if (Number.isFinite(v) && v >= 0) {
-      state.settings.barWeight = v;
+      state.settings.barWeight = fromDisplay(v);   // store canonical kg
+      saveState();
+    }
+    render();
+  });
+
+  el.querySelector("#rt-on").addEventListener("click", () => {
+    state.settings.restTimer.auto = true; saveState(); render();
+  });
+  el.querySelector("#rt-off").addEventListener("click", () => {
+    state.settings.restTimer.auto = false; saveState(); render();
+  });
+  el.querySelector("#rt-duration").addEventListener("change", e => {
+    const v = Math.round(Number(e.target.value));
+    if (Number.isFinite(v) && v >= 5 && v <= 3600) {
+      state.settings.restTimer.duration = v;
       saveState();
     }
     render();
@@ -992,8 +1340,14 @@ function renderSettings() {
   });
 
   el.querySelector("#export-btn").addEventListener("click", exportBackup);
-  el.querySelector("#import-btn").addEventListener("click", () =>
-    document.getElementById("import-file").click());
+  el.querySelector("#import-replace-btn").addEventListener("click", () => {
+    ui.importMode = "replace";
+    document.getElementById("import-file").click();
+  });
+  el.querySelector("#import-merge-btn").addEventListener("click", () => {
+    ui.importMode = "merge";
+    document.getElementById("import-file").click();
+  });
 }
 
 /* ---- backup: export ---- */
@@ -1010,10 +1364,56 @@ function exportBackup() {
   URL.revokeObjectURL(url);
 }
 
-/* ---- backup: import ---- */
+/* ---- backup: merge logic ----
+   Adds what's new; never deletes; never overwrites existing sets.
+   Matching logs (same ID) get their date — and note, if present —
+   updated, which is the retroactive-date path via file import. */
+function mergeStates(current, incoming) {
+  const idMap = {};  // incoming exercise id → current exercise id
+
+  for (const e of incoming.exercises) {
+    const cur = current.exercises.find(x => x.id === e.id) ||
+                current.exercises.find(x => x.name.toLowerCase() === e.name.toLowerCase());
+    if (cur) {
+      if (cur.static1RM === null && e.static1RM !== null) cur.static1RM = e.static1RM;
+      idMap[e.id] = cur.id;
+    } else {
+      current.exercises.push(e);
+      idMap[e.id] = e.id;
+    }
+  }
+
+  for (const d of incoming.days) {
+    const mappedIds = d.exerciseIds.map(id => idMap[id] || id);
+    const cur = current.days.find(x => x.id === d.id) ||
+                current.days.find(x => x.name.toLowerCase() === d.name.toLowerCase());
+    if (cur) {
+      for (const id of mappedIds) if (!cur.exerciseIds.includes(id)) cur.exerciseIds.push(id);
+    } else {
+      current.days.push({ id: d.id, name: d.name, exerciseIds: mappedIds });
+    }
+  }
+
+  let datesUpdated = 0, logsAdded = 0;
+  for (const l of incoming.logs) {
+    const cur = current.logs.find(x => x.id === l.id);
+    if (cur) {
+      if (cur.date !== l.date) { cur.date = l.date; datesUpdated++; }
+      if (l.note && l.note !== cur.note) cur.note = l.note;
+      // sets stay untouched — recorded history is never overwritten by merge
+    } else {
+      current.logs.push({ ...l, exerciseId: idMap[l.exerciseId] || l.exerciseId });
+      logsAdded++;
+    }
+  }
+
+  return { merged: sanitizeState(current), datesUpdated, logsAdded };
+}
+
+/* ---- backup: import (both modes) ---- */
 document.getElementById("import-file").addEventListener("change", e => {
   const file = e.target.files && e.target.files[0];
-  e.target.value = ""; // allow re-selecting the same file later
+  e.target.value = "";  // allow re-selecting the same file later
   if (!file) return;
 
   const reader = new FileReader();
@@ -1025,21 +1425,39 @@ document.getElementById("import-file").addEventListener("change", e => {
       alert("That file isn't valid JSON. Import cancelled — nothing was changed.");
       return;
     }
-    if (!confirm("Importing replaces ALL current data with the backup. Continue?")) return;
-    state = sanitizeState(parsed);
-    saveState();
-    ui.workoutView = "days";
-    ui.currentDayId = null;
-    ui.currentExerciseId = null;
-    render();
-    alert("Backup imported.");
+    const incoming = sanitizeState(migrate(parsed));
+
+    if (ui.importMode === "merge") {
+      if (!confirm("Merge this backup into your current data? Nothing is deleted; matching sessions only get their dates/notes updated.")) return;
+      const res = mergeStates(JSON.parse(JSON.stringify(state)), incoming);
+      state = res.merged;
+      saveState();
+      resetWorkoutView();
+      render();
+      alert(`Merge complete. ${res.logsAdded} session(s) added, ${res.datesUpdated} date(s) updated.`);
+    } else {
+      if (!confirm("Importing replaces ALL current data with the backup. Continue?")) return;
+      state = incoming;
+      saveState();
+      resetWorkoutView();
+      render();
+      alert("Backup imported.");
+    }
   };
   reader.onerror = () => alert("Could not read the file. Nothing was changed.");
   reader.readAsText(file);
 });
 
+function resetWorkoutView() {
+  ui.workoutView = "days";
+  ui.currentDayId = null;
+  ui.currentExerciseId = null;
+  ui.editingLogId = null;
+  ui.plates = [];
+}
+
 /* ============================================================
-   8. BOOT
+   9. BOOT
    ============================================================ */
 render();
 </script>
