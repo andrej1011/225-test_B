@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>225 — Workout Log</title>
+<style>
+/* ============================================================
+   225 — a plain-text training ledger.
+   Design: white paper, ink text, hairline rules, one signal
+   red for actions. All numbers set in tabular monospace —
+   the numbers ARE the interface.
+   ============================================================ */
+
+:root {
+  --paper:   #ffffff;
+  --ink:     #141414;
+  --meta:    #6b6b6b;
+  --rule:    #e3e3e0;
+  --wash:    #f6f6f4;
+  --signal:  #c0392b;   /* actions / active tab / "beat this" */
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+/* ---------- header ---------- */
+header {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--ink);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+header .wordmark {
+  font-family: var(--mono);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+header .tabname {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--meta);
+}
+
+/* ---------- layout ---------- */
+main { padding: 16px; max-width: 560px; margin: 0 auto; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+h2 {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--meta);
+  font-weight: 600;
+  margin: 20px 0 8px;
+}
+h2:first-child { margin-top: 4px; }
+
+.empty {
+  color: var(--meta);
+  font-size: 14px;
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* ---------- list rows ---------- */
+.rowlist { border-top: 1px solid var(--rule); }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.row .main-txt { font-size: 16px; }
+.row .sub-txt  { font-size: 12px; color: var(--meta); margin-top: 2px; }
+.row button.open {
+  background: none; border: none;
+  font-family: var(--mono); font-size: 14px;
+  color: var(--signal); cursor: pointer; padding: 8px 0 8px 12px;
+}
+.row .grow { flex: 1; min-width: 0; cursor: pointer; }
+
+/* ---------- buttons & inputs ---------- */
+button {
+  font-family: var(--sans);
+  font-size: 15px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--ink);
+  margin-top: 12px;
+  letter-spacing: 0.02em;
+}
+.btn.secondary { background: var(--paper); color: var(--ink); }
+.btn.danger    { background: var(--paper); color: var(--signal); border-color: var(--signal); }
+.linkbtn {
+  background: none; border: none;
+  color: var(--signal);
+  font-size: 14px;
+  padding: 10px 0;
+  text-align: left;
+}
+.linkbtn.quiet { color: var(--meta); }
+
+input[type="text"], input[type="number"], textarea, select {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;                 /* 16px stops iOS zoom-on-focus */
+  font-family: var(--sans);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+input[type="number"] { font-family: var(--mono); }
+input:focus, textarea:focus, select:focus, button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+label.fieldlabel {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--meta);
+  margin: 14px 0 4px;
+}
+
+/* ---------- previous-session ledger block (the signature) ---------- */
+.prev-block {
+  border: 1px solid var(--ink);
+  padding: 12px;
+  margin: 12px 0 20px;
+}
+.prev-block .stamp {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--signal);
+  font-weight: 700;
+}
+.prev-block .prev-date { font-size: 12px; color: var(--meta); margin-top: 2px; }
+.prev-block .prev-sets {
+  font-family: var(--mono);
+  font-size: 17px;
+  margin-top: 8px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.prev-block .prev-note {
+  font-size: 14px;
+  color: var(--ink);
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+  padding-top: 8px;
+}
+
+/* ---------- set entry rows ---------- */
+.set-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr 84px 28px;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.set-row .set-no { font-family: var(--mono); font-size: 13px; color: var(--meta); }
+.set-row .e1rm   { font-family: var(--mono); font-size: 13px; text-align: right; }
+.set-row .del-set {
+  background: none; border: none;
+  color: var(--meta); font-size: 16px; line-height: 1;
+}
+.set-head {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr 84px 28px;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--meta);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ink);
+}
+.set-head span:nth-child(4) { text-align: right; }
+
+/* ---------- 1RM table ---------- */
+table.rm {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.rm th {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--meta);
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 1px solid var(--ink);
+  padding: 6px 4px;
+}
+table.rm td {
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 4px;
+  font-size: 15px;
+  vertical-align: middle;
+}
+table.rm td.num { font-family: var(--mono); text-align: right; white-space: nowrap; }
+table.rm input.static-rm {
+  width: 76px;
+  padding: 6px;
+  text-align: right;
+}
+
+/* ---------- plate calc ---------- */
+.calc-result {
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  padding: 20px 0;
+  margin-top: 20px;
+  text-align: center;
+}
+.calc-result .total {
+  font-family: var(--mono);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.calc-result .formula {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--meta);
+  margin-top: 6px;
+}
+
+/* ---------- history ---------- */
+.hist-entry {
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 0;
+}
+.hist-entry .h-date { font-size: 12px; color: var(--meta); }
+.hist-entry .h-sets { font-family: var(--mono); font-size: 15px; margin-top: 4px; }
+.hist-entry .h-note { font-size: 13px; margin-top: 4px; color: var(--ink); }
+
+/* ---------- settings ---------- */
+.seg {
+  display: flex;
+  border: 1px solid var(--ink);
+}
+.seg button {
+  flex: 1;
+  padding: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: none;
+  font-family: var(--mono);
+}
+.seg button.on { background: var(--ink); color: var(--paper); }
+.edu {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.edu p + p { margin-top: 10px; }
+
+/* ---------- bottom tab bar ---------- */
+nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--paper);
+  border-top: 1px solid var(--ink);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+nav button {
+  flex: 1;
+  padding: 14px 4px;
+  background: none;
+  border: none;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--meta);
+}
+nav button.on {
+  color: var(--signal);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen.active { animation: fadein 120ms ease-out; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="wordmark">225</span>
+  <span class="tabname" id="header-tabname">Workouts</span>
+</header>
+
+<main>
+  <section id="screen-workouts" class="screen active"></section>
+  <section id="screen-1rms"     class="screen"></section>
+  <section id="screen-calc"     class="screen"></section>
+  <section id="screen-settings" class="screen"></section>
+</main>
+
+<nav>
+  <button data-tab="workouts" class="on">Workouts</button>
+  <button data-tab="1rms">1RMs</button>
+  <button data-tab="calc">Plate Calc</button>
+  <button data-tab="settings">Settings</button>
+</nav>
+
+<!-- hidden file input for JSON import -->
+<input type="file" id="import-file" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. STATE — everything lives in localStorage under one key.
+   ============================================================ */
+
+const STORAGE_KEY = "app225_state_v1";
+
+const DEFAULT_STATE = {
+  version: 1,
+  settings: {
+    unit: "kg",          // "kg" | "lbs" — a text label only, never converts data
+    barWeight: 20,       // used by the plate calc for FUTURE calculations only
+    rmModel: "brzycki"   // "brzycki" | "epley"
+  },
+  days: [],              // { id, name, exerciseIds: [id, ...] }
+  exercises: [],         // { id, name, static1RM: number|null }
+  logs: []               // { id, date: ISOString, dayId, exerciseId,
+                         //   sets: [{ weight: number, reps: number }], note: string }
+                         // NOTE: weights in sets are ABSOLUTE recorded values.
+                         // They are never recomputed if settings change later.
+};
+
+/* Sanitize whatever comes out of storage (or an imported file) so a
+   partial / corrupted / empty object can never break the app. */
+function sanitizeState(raw) {
+  const s = JSON.parse(JSON.stringify(DEFAULT_STATE)); // fresh deep default
+  if (!raw || typeof raw !== "object") return s;
+
+  if (raw.settings && typeof raw.settings === "object") {
+    if (raw.settings.unit === "kg" || raw.settings.unit === "lbs") s.settings.unit = raw.settings.unit;
+    if (Number.isFinite(Number(raw.settings.barWeight)) && Number(raw.settings.barWeight) >= 0)
+      s.settings.barWeight = Number(raw.settings.barWeight);
+    if (raw.settings.rmModel === "brzycki" || raw.settings.rmModel === "epley")
+      s.settings.rmModel = raw.settings.rmModel;
+  }
+
+  if (Array.isArray(raw.exercises)) {
+    s.exercises = raw.exercises
+      .filter(e => e && typeof e === "object" && typeof e.name === "string" && e.name.trim())
+      .map(e => ({
+        id: String(e.id || makeId()),
+        name: e.name.trim(),
+        static1RM: Number.isFinite(Number(e.static1RM)) ? Number(e.static1RM) : null
+      }));
+  }
+
+  const validExerciseIds = new Set(s.exercises.map(e => e.id));
+
+  if (Array.isArray(raw.days)) {
+    s.days = raw.days
+      .filter(d => d && typeof d === "object" && typeof d.name === "string" && d.name.trim())
+      .map(d => ({
+        id: String(d.id || makeId()),
+        name: d.name.trim(),
+        exerciseIds: Array.isArray(d.exerciseIds)
+          ? d.exerciseIds.map(String).filter(id => validExerciseIds.has(id))
+          : []
+      }));
+  }
+
+  if (Array.isArray(raw.logs)) {
+    s.logs = raw.logs
+      .filter(l => l && typeof l === "object" && validExerciseIds.has(String(l.exerciseId)))
+      .map(l => ({
+        id: String(l.id || makeId()),
+        date: typeof l.date === "string" ? l.date : new Date().toISOString(),
+        dayId: String(l.dayId || ""),
+        exerciseId: String(l.exerciseId),
+        sets: Array.isArray(l.sets)
+          ? l.sets
+              .filter(x => x && Number.isFinite(Number(x.weight)) && Number.isFinite(Number(x.reps)))
+              .map(x => ({ weight: Number(x.weight), reps: Number(x.reps) }))
+          : [],
+        note: typeof l.note === "string" ? l.note : ""
+      }))
+      .filter(l => l.sets.length > 0);
+  }
+
+  return s;
+}
+
+function loadState() {
+  try {
+    return sanitizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+  } catch (err) {
+    console.warn("225: stored state unreadable, starting fresh.", err);
+    return sanitizeState(null);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    alert("Could not save — browser storage is unavailable or full.");
+  }
+}
+
+function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+let state = loadState();
+
+/* Transient UI state (never persisted). */
+const ui = {
+  tab: "workouts",
+  workoutView: "days",        // "days" | "day" | "log"
+  currentDayId: null,
+  currentExerciseId: null,
+  draftSets: [],              // [{weight:"", reps:""}] while logging
+  draftNote: ""
+};
+
+/* ============================================================
+   2. HELPERS
+   ============================================================ */
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function unit() { return state.settings.unit; }
+
+function fmtNum(n) {
+  if (!Number.isFinite(n)) return "—";
+  return (Math.round(n * 10) / 10).toString();
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "—";
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+/* Estimated 1RM using the active model. Returns null when undefined. */
+function estimate1RM(weight, reps) {
+  const w = Number(weight), r = Number(reps);
+  if (!Number.isFinite(w) || !Number.isFinite(r) || w <= 0 || r <= 0) return null;
+  if (r === 1) return w;
+  if (state.settings.rmModel === "epley") {
+    return w * (1 + r / 30);
+  }
+  // Brzycki — undefined at 37+ reps
+  if (r >= 37) return null;
+  return w * 36 / (37 - r);
+}
+
+function getExercise(id)  { return state.exercises.find(e => e.id === id) || null; }
+function getDay(id)       { return state.days.find(d => d.id === id) || null; }
+
+/* Most recent log for an exercise (across all days). */
+function lastLogFor(exerciseId) {
+  const logs = state.logs
+    .filter(l => l.exerciseId === exerciseId)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+  return logs[0] || null;
+}
+
+/* Highest estimated 1RM ever achieved for an exercise, via active model. */
+function bestEstimated1RM(exerciseId) {
+  let best = null;
+  for (const log of state.logs) {
+    if (log.exerciseId !== exerciseId) continue;
+    for (const set of log.sets) {
+      const e = estimate1RM(set.weight, set.reps);
+      if (e !== null && (best === null || e > best)) best = e;
+    }
+  }
+  return best;
+}
+
+function setsToText(sets) {
+  return sets.map(s => `${fmtNum(s.weight)} ${unit()} × ${s.reps}`).join("\n");
+}
+
+/* ============================================================
+   3. TAB NAVIGATION
+   ============================================================ */
+
+const TAB_TITLES = { workouts: "Workouts", "1rms": "1RM Table", calc: "Plate Calc", settings: "Settings" };
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+function switchTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll("nav button").forEach(b =>
+    b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + tab).classList.add("active");
+  document.getElementById("header-tabname").textContent = TAB_TITLES[tab];
+  render();
+}
+
+function render() {
+  if (ui.tab === "workouts") renderWorkouts();
+  if (ui.tab === "1rms")     render1RMs();
+  if (ui.tab === "calc")     renderCalc();
+  if (ui.tab === "settings") renderSettings();
+}
+
+/* ============================================================
+   4. TAB 1 — WORKOUTS
+   ============================================================ */
+
+function renderWorkouts() {
+  const el = document.getElementById("screen-workouts");
+  if (ui.workoutView === "day" && getDay(ui.currentDayId)) return renderDayDetail(el);
+  if (ui.workoutView === "log" && getDay(ui.currentDayId) && getExercise(ui.currentExerciseId))
+    return renderLogSession(el);
+  ui.workoutView = "days";
+  renderDaysList(el);
+}
+
+/* ---- 4a. list of days ---- */
+function renderDaysList(el) {
+  let html = `<h2>Training Days</h2>`;
+  if (state.days.length === 0) {
+    html += `<p class="empty">No days yet. Create one — e.g. “Push Day” — then add exercises inside it.</p>`;
+  } else {
+    html += `<div class="rowlist">`;
+    for (const d of state.days) {
+      html += `
+        <div class="row">
+          <div class="grow" data-open-day="${d.id}">
+            <div class="main-txt">${esc(d.name)}</div>
+            <div class="sub-txt">${d.exerciseIds.length} exercise${d.exerciseIds.length === 1 ? "" : "s"}</div>
+          </div>
+          <button class="open" data-open-day="${d.id}">Open →</button>
+        </div>`;
+    }
+    html += `</div>`;
+  }
+  html += `
+    <label class="fieldlabel" for="new-day-name">New day name</label>
+    <input type="text" id="new-day-name" placeholder="e.g. Push Day" autocomplete="off">
+    <button class="btn" id="add-day-btn">Add Day</button>`;
+  el.innerHTML = html;
+
+  el.querySelectorAll("[data-open-day]").forEach(n =>
+    n.addEventListener("click", () => {
+      ui.currentDayId = n.dataset.openDay;
+      ui.workoutView = "day";
+      render();
+    }));
+
+  el.querySelector("#add-day-btn").addEventListener("click", () => {
+    const input = el.querySelector("#new-day-name");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    state.days.push({ id: makeId(), name, exerciseIds: [] });
+    saveState();
+    render();
+  });
+}
+
+/* ---- 4b. one day: its exercises ---- */
+function renderDayDetail(el) {
+  const day = getDay(ui.currentDayId);
+  let html = `
+    <button class="linkbtn quiet" id="back-to-days">← All days</button>
+    <h2>${esc(day.name)}</h2>`;
+
+  if (day.exerciseIds.length === 0) {
+    html += `<p class="empty">No exercises in this day yet. Add one below, then tap it to log a session.</p>`;
+  } else {
+    html += `<div class="rowlist">`;
+    for (const exId of day.exerciseIds) {
+      const ex = getExercise(exId);
+      if (!ex) continue;
+      const last = lastLogFor(exId);
+      const sub = last
+        ? `Last: ${fmtDate(last.date)} — ${last.sets.map(s => `${fmtNum(s.weight)}×${s.reps}`).join(", ")}`
+        : "Never logged";
+      html += `
+        <div class="row">
+          <div class="grow" data-log-ex="${ex.id}">
+            <div class="main-txt">${esc(ex.name)}</div>
+            <div class="sub-txt">${esc(sub)}</div>
+          </div>
+          <button class="open" data-log-ex="${ex.id}">Log →</button>
+        </div>`;
+    }
+    html += `</div>`;
+  }
+
+  html += `
+    <label class="fieldlabel" for="new-ex-name">New exercise name</label>
+    <input type="text" id="new-ex-name" placeholder="e.g. Bench Press" autocomplete="off">
+    <button class="btn" id="add-ex-btn">Add Exercise</button>
+    <button class="btn danger" id="del-day-btn">Delete This Day</button>`;
+  el.innerHTML = html;
+
+  el.querySelector("#back-to-days").addEventListener("click", () => {
+    ui.workoutView = "days"; render();
+  });
+
+  el.querySelectorAll("[data-log-ex]").forEach(n =>
+    n.addEventListener("click", () => {
+      ui.currentExerciseId = n.dataset.logEx;
+      ui.workoutView = "log";
+      ui.draftSets = [{ weight: "", reps: "" }];
+      ui.draftNote = "";
+      render();
+    }));
+
+  el.querySelector("#add-ex-btn").addEventListener("click", () => {
+    const input = el.querySelector("#new-ex-name");
+    const name = input.value.trim();
+    if (!name) { input.focus(); return; }
+    // Reuse an existing exercise of the same name (case-insensitive) so the
+    // 1RM table stays one-row-per-exercise across days.
+    let ex = state.exercises.find(e => e.name.toLowerCase() === name.toLowerCase());
+    if (!ex) {
+      ex = { id: makeId(), name, static1RM: null };
+      state.exercises.push(ex);
+    }
+    if (!day.exerciseIds.includes(ex.id)) day.exerciseIds.push(ex.id);
+    saveState();
+    render();
+  });
+
+  el.querySelector("#del-day-btn").addEventListener("click", () => {
+    if (!confirm(`Delete “${day.name}”? Exercises and past logs are kept.`)) return;
+    state.days = state.days.filter(d => d.id !== day.id);
+    saveState();
+    ui.workoutView = "days";
+    render();
+  });
+}
+
+/* ---- 4c. logging a session (the core loop) ---- */
+function renderLogSession(el) {
+  const day = getDay(ui.currentDayId);
+  const ex  = getExercise(ui.currentExerciseId);
+  const prev = lastLogFor(ex.id);
+
+  let html = `
+    <button class="linkbtn quiet" id="back-to-day">← ${esc(day.name)}</button>
+    <h2>${esc(ex.name)}</h2>`;
+
+  /* PROGRESSIVE OVERLOAD: previous session, stamped above the inputs. */
+  if (prev) {
+    html += `
+      <div class="prev-block">
+        <div class="stamp">Beat this — previous session</div>
+        <div class="prev-date">${esc(fmtDate(prev.date))}</div>
+        <div class="prev-sets">${esc(setsToText(prev.sets))}</div>
+        ${prev.note ? `<div class="prev-note">Note: ${esc(prev.note)}</div>` : ""}
+      </div>`;
+  } else {
+    html += `
+      <div class="prev-block">
+        <div class="stamp">First session</div>
+        <div class="prev-sets">No history yet.\nWhatever you log today becomes the number to beat.</div>
+      </div>`;
+  }
+
+  /* Current session inputs. */
+  html += `
+    <div class="set-head">
+      <span>#</span><span>Weight (${unit()})</span><span>Reps</span><span>Est. 1RM</span><span></span>
+    </div>
+    <div id="set-rows"></div>
+    <button class="linkbtn" id="add-set-btn">+ Add set</button>
+
+    <label class="fieldlabel" for="session-note">Note</label>
+    <textarea id="session-note" rows="2"
+      placeholder="e.g. Felt heavy, paused last rep">${esc(ui.draftNote)}</textarea>
+
+    <button class="btn" id="save-session-btn">Save Session</button>`;
+
+  /* History below the form. */
+  const history = state.logs
+    .filter(l => l.exerciseId === ex.id)
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 10);
+  if (history.length) {
+    html += `<h2>History</h2>`;
+    for (const h of history) {
+      html += `
+        <div class="hist-entry">
+          <div class="h-date">${esc(fmtDate(h.date))}</div>
+          <div class="h-sets">${esc(h.sets.map(s => `${fmtNum(s.weight)}×${s.reps}`).join("  ·  "))}</div>
+          ${h.note ? `<div class="h-note">${esc(h.note)}</div>` : ""}
+        </div>`;
+    }
+  }
+
+  el.innerHTML = html;
+  renderSetRows(el);
+
+  el.querySelector("#back-to-day").addEventListener("click", () => {
+    ui.workoutView = "day"; render();
+  });
+
+  el.querySelector("#add-set-btn").addEventListener("click", () => {
+    captureDraft(el);
+    // Prefill the new set from the one above it — the common case.
+    const last = ui.draftSets[ui.draftSets.length - 1];
+    ui.draftSets.push({ weight: last ? last.weight : "", reps: last ? last.reps : "" });
+    render();
+  });
+
+  el.querySelector("#session-note").addEventListener("input", e => {
+    ui.draftNote = e.target.value;
+  });
+
+  el.querySelector("#save-session-btn").addEventListener("click", () => {
+    captureDraft(el);
+    const sets = ui.draftSets
+      .map(s => ({ weight: Number(s.weight), reps: Number(s.reps) }))
+      .filter(s => Number.isFinite(s.weight) && s.weight > 0 &&
+                   Number.isFinite(s.reps)   && s.reps  > 0);
+    if (sets.length === 0) {
+      alert("Enter at least one set with a weight and reps.");
+      return;
+    }
+    // Absolute values are recorded. Nothing here references bar weight or
+    // settings, so later settings changes can never rewrite history.
+    state.logs.push({
+      id: makeId(),
+      date: new Date().toISOString(),
+      dayId: day.id,
+      exerciseId: ex.id,
+      sets,
+      note: ui.draftNote.trim()
+    });
+    saveState();
+    ui.workoutView = "day";
+    render();
+  });
+}
+
+function renderSetRows(el) {
+  const wrap = el.querySelector("#set-rows");
+  wrap.innerHTML = ui.draftSets.map((s, i) => {
+    const e = estimate1RM(s.weight, s.reps);
+    return `
+      <div class="set-row" data-idx="${i}">
+        <span class="set-no">${i + 1}</span>
+        <input type="number" inputmode="decimal" step="any" min="0"
+               class="w-in" value="${esc(s.weight)}" placeholder="0">
+        <input type="number" inputmode="numeric" step="1" min="1"
+               class="r-in" value="${esc(s.reps)}" placeholder="0">
+        <span class="e1rm">${e === null ? "—" : fmtNum(e)}</span>
+        <button class="del-set" aria-label="Remove set ${i + 1}">×</button>
+      </div>`;
+  }).join("");
+
+  wrap.querySelectorAll(".set-row").forEach(rowEl => {
+    const idx = Number(rowEl.dataset.idx);
+    const wIn = rowEl.querySelector(".w-in");
+    const rIn = rowEl.querySelector(".r-in");
+    const out = rowEl.querySelector(".e1rm");
+
+    const update = () => {
+      ui.draftSets[idx].weight = wIn.value;
+      ui.draftSets[idx].reps   = rIn.value;
+      const e = estimate1RM(wIn.value, rIn.value);
+      out.textContent = e === null ? "—" : fmtNum(e);
+    };
+    wIn.addEventListener("input", update);
+    rIn.addEventListener("input", update);
+
+    rowEl.querySelector(".del-set").addEventListener("click", () => {
+      captureDraft(el);
+      ui.draftSets.splice(idx, 1);
+      if (ui.draftSets.length === 0) ui.draftSets.push({ weight: "", reps: "" });
+      render();
+    });
+  });
+}
+
+/* Pull current input values into the draft before any re-render. */
+function captureDraft(el) {
+  el.querySelectorAll(".set-row").forEach(rowEl => {
+    const idx = Number(rowEl.dataset.idx);
+    if (!ui.draftSets[idx]) return;
+    ui.draftSets[idx].weight = rowEl.querySelector(".w-in").value;
+    ui.draftSets[idx].reps   = rowEl.querySelector(".r-in").value;
+  });
+  const note = el.querySelector("#session-note");
+  if (note) ui.draftNote = note.value;
+}
+
+/* ============================================================
+   5. TAB 2 — 1RM TABLE
+   ============================================================ */
+
+function render1RMs() {
+  const el = document.getElementById("screen-1rms");
+  let html = `<h2>1RM Table (${unit()})</h2>`;
+
+  if (state.exercises.length === 0) {
+    html += `<p class="empty">No exercises yet. Add them inside a training day on the Workouts tab.</p>`;
+    el.innerHTML = html;
+    return;
+  }
+
+  html += `
+    <table class="rm">
+      <thead>
+        <tr><th>Exercise</th><th style="text-align:right">Static Target</th><th style="text-align:right">Best Est.</th></tr>
+      </thead>
+      <tbody>`;
+  for (const ex of [...state.exercises].sort((a, b) => a.name.localeCompare(b.name))) {
+    const best = bestEstimated1RM(ex.id);
+    html += `
+      <tr>
+        <td>${esc(ex.name)}</td>
+        <td class="num">
+          <input type="number" inputmode="decimal" step="any" min="0"
+                 class="static-rm" data-ex="${ex.id}"
+                 value="${ex.static1RM === null ? "" : esc(ex.static1RM)}" placeholder="—">
+        </td>
+        <td class="num">${best === null ? "—" : fmtNum(best)}</td>
+      </tr>`;
+  }
+  html += `</tbody></table>
+    <p class="sub-txt" style="margin-top:10px; font-size:12px; color:var(--meta);">
+      Static Target is entered by hand. Best Est. is the highest estimated 1RM
+      from your logged sets, using the ${esc(state.settings.rmModel)} model.
+    </p>`;
+  el.innerHTML = html;
+
+  el.querySelectorAll(".static-rm").forEach(input =>
+    input.addEventListener("change", () => {
+      const ex = getExercise(input.dataset.ex);
+      if (!ex) return;
+      const v = Number(input.value);
+      ex.static1RM = input.value.trim() !== "" && Number.isFinite(v) && v >= 0 ? v : null;
+      saveState();
+    }));
+}
+
+/* ============================================================
+   6. TAB 3 — PLATE CALC
+   ============================================================ */
+
+function renderCalc() {
+  const el = document.getElementById("screen-calc");
+  el.innerHTML = `
+    <h2>Barbell Math</h2>
+    <label class="fieldlabel" for="plate-in">Plate weight on ONE side (${unit()})</label>
+    <input type="number" id="plate-in" inputmode="decimal" step="any" min="0" placeholder="0">
+    <div class="calc-result">
+      <div class="total" id="calc-total">${fmtNum(state.settings.barWeight)} ${unit()}</div>
+      <div class="formula" id="calc-formula">(0 × 2) + ${fmtNum(state.settings.barWeight)} bar</div>
+    </div>
+    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:10px;">
+      Bar weight (${fmtNum(state.settings.barWeight)} ${unit()}) is set in Settings.
+      When you log a lift, record the total shown here — logs store absolute
+      weights, so changing the bar weight later never changes past sessions.
+    </p>`;
+
+  const input = el.querySelector("#plate-in");
+  input.addEventListener("input", () => {
+    const plates = Number(input.value);
+    const p = Number.isFinite(plates) && plates >= 0 ? plates : 0;
+    const total = p * 2 + state.settings.barWeight;
+    el.querySelector("#calc-total").textContent = `${fmtNum(total)} ${unit()}`;
+    el.querySelector("#calc-formula").textContent =
+      `(${fmtNum(p)} × 2) + ${fmtNum(state.settings.barWeight)} bar`;
+  });
+}
+
+/* ============================================================
+   7. TAB 4 — SETTINGS
+   ============================================================ */
+
+function renderSettings() {
+  const el = document.getElementById("screen-settings");
+  el.innerHTML = `
+    <h2>Units</h2>
+    <div class="seg">
+      <button id="unit-kg"  class="${unit() === "kg"  ? "on" : ""}">kg</button>
+      <button id="unit-lbs" class="${unit() === "lbs" ? "on" : ""}">lbs</button>
+    </div>
+    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
+      Changes the label only — recorded numbers are never converted.
+    </p>
+
+    <h2>Default Bar Weight</h2>
+    <input type="number" id="bar-weight" inputmode="decimal" step="any" min="0"
+           value="${esc(state.settings.barWeight)}">
+    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
+      Used by the Plate Calc for future calculations. Past logs keep their
+      recorded absolute weights.
+    </p>
+
+    <h2>1RM Model</h2>
+    <select id="rm-model">
+      <option value="brzycki" ${state.settings.rmModel === "brzycki" ? "selected" : ""}>Brzycki — w × 36 ÷ (37 − reps)</option>
+      <option value="epley"   ${state.settings.rmModel === "epley"   ? "selected" : ""}>Epley — w × (1 + reps ÷ 30)</option>
+    </select>
+
+    <h2>Data Backup</h2>
+    <button class="btn secondary" id="export-btn">Export Backup (JSON)</button>
+    <button class="btn secondary" id="import-btn">Import Backup (JSON)</button>
+    <p class="sub-txt" style="font-size:12px; color:var(--meta); margin-top:6px;">
+      Everything stays on this device. Export downloads a .json file of your
+      full app state; Import replaces the current state with a backup file.
+    </p>
+
+    <h2>Progressive Overload</h2>
+    <div class="edu">
+      <p>Muscles adapt to the demand you place on them. To keep growing
+      stronger, that demand must gradually increase over time — this is
+      progressive overload, the single principle behind almost all strength
+      progress.</p>
+      <p>Each session, try to beat your previous performance in one small
+      way: add a little weight, squeeze out one more rep, or add a set.
+      That's why this app shows your last session right above the inputs —
+      the target is always in front of you.</p>
+      <p>Progress isn't linear. Some days you match, some days you slip.
+      What matters is the trend across weeks and months. Log honestly,
+      beat the ledger when you can, and the numbers take care of
+      themselves.</p>
+    </div>`;
+
+  el.querySelector("#unit-kg").addEventListener("click", () => {
+    state.settings.unit = "kg"; saveState(); render();
+  });
+  el.querySelector("#unit-lbs").addEventListener("click", () => {
+    state.settings.unit = "lbs"; saveState(); render();
+  });
+
+  el.querySelector("#bar-weight").addEventListener("change", e => {
+    const v = Number(e.target.value);
+    if (Number.isFinite(v) && v >= 0) {
+      state.settings.barWeight = v;
+      saveState();
+    }
+    render();
+  });
+
+  el.querySelector("#rm-model").addEventListener("change", e => {
+    state.settings.rmModel = e.target.value === "epley" ? "epley" : "brzycki";
+    saveState();
+  });
+
+  el.querySelector("#export-btn").addEventListener("click", exportBackup);
+  el.querySelector("#import-btn").addEventListener("click", () =>
+    document.getElementById("import-file").click());
+}
+
+/* ---- backup: export ---- */
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `225-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/* ---- backup: import ---- */
+document.getElementById("import-file").addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = ""; // allow re-selecting the same file later
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    let parsed;
+    try {
+      parsed = JSON.parse(reader.result);
+    } catch {
+      alert("That file isn't valid JSON. Import cancelled — nothing was changed.");
+      return;
+    }
+    if (!confirm("Importing replaces ALL current data with the backup. Continue?")) return;
+    state = sanitizeState(parsed);
+    saveState();
+    ui.workoutView = "days";
+    ui.currentDayId = null;
+    ui.currentExerciseId = null;
+    render();
+    alert("Backup imported.");
+  };
+  reader.onerror = () => alert("Could not read the file. Nothing was changed.");
+  reader.readAsText(file);
+});
+
+/* ============================================================
+   8. BOOT
+   ============================================================ */
+render();
+</script>
+</body>
+</html>
