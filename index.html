@@ -606,7 +606,6 @@ function renderLog(el){
     captureDraft(el);
     const last=ui.draftSets[ui.draftSets.length-1];
     ui.draftSets.push({reps:last?last.reps:"",weight:last?last.weight:""});
-    maybeAutoRest();               // finished a set -> rest before the next
     render();
   });
 
@@ -651,18 +650,33 @@ function renderSetRows(el){
     </div>`;
   }).join("");
 
-  wrap.querySelectorAll(".set-row").forEach(row=>{
-    const idx=Number(row.dataset.idx);
-    const wIn=row.querySelector(".w-in"), rIn=row.querySelector(".r-in"), out=row.querySelector(".e1rm");
-    const upd=()=>{ ui.draftSets[idx].weight=wIn.value; ui.draftSets[idx].reps=rIn.value;
-      const e=estimate1RM(toKg(Number(wIn.value)), rIn.value); out.textContent=e===null?"—":fmtNum(toDisp(e)); };
-    wIn.addEventListener("input",upd); rIn.addEventListener("input",upd);
-    row.querySelector(".del-set").addEventListener("click",()=>{
-      captureDraft(el); ui.draftSets.splice(idx,1);
-      if(!ui.draftSets.length) ui.draftSets.push({reps:"",weight:""}); render();
-    });
+ wrap.querySelectorAll(".set-row").forEach(row => {
+  const idx = Number(row.dataset.idx);
+  const wIn = row.querySelector(".w-in"), rIn = row.querySelector(".r-in"), out = row.querySelector(".e1rm");
+  
+  const upd = () => {
+    // Apply the helper here:
+    ui.draftSets[idx].weight = wIn.value;
+    ui.draftSets[idx].reps = rIn.value;
+    
+    // Normalize the input before passing it to your estimation function
+    const weightVal = parseWorkoutValue(wIn.value);
+    const repsVal = parseWorkoutValue(rIn.value);
+    
+    const e = estimate1RM(toKg(weightVal), repsVal); 
+    out.textContent = e === null ? "—" : fmtNum(toDisp(e)); 
+  };
+  
+  wIn.addEventListener("input", upd);
+  rIn.addEventListener("input", upd);
+  
+  row.querySelector(".del-set").addEventListener("click", () => {
+    captureDraft(el); 
+    ui.draftSets.splice(idx, 1);
+    if (!ui.draftSets.length) ui.draftSets.push({reps: "", weight: ""}); 
+    render();
   });
-}
+});
 function captureDraft(el){
   el.querySelectorAll(".set-row").forEach(row=>{
     const idx=Number(row.dataset.idx); if(!ui.draftSets[idx]) return;
@@ -798,7 +812,11 @@ function renderSettings(){
   el.querySelector("#export").addEventListener("click",exportBackup);
   el.querySelector("#import").addEventListener("click",()=>document.getElementById("import-file").click());
 }
-
+function parseWorkoutValue(value) {
+  // Replace comma with dot to ensure JS understands it as a decimal
+  return parseFloat(value.replace(',', '.'));
+}
+  
 function exportBackup(){
   const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob), a=document.createElement("a");
